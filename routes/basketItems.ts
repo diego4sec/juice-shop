@@ -83,7 +83,11 @@ export function quantityCheckBeforeBasketItemUpdate () {
 }
 
 async function quantityCheck (req: Request, res: Response, next: NextFunction, id: number, quantity: number) {
-  const product = await QuantityModel.findOne({ where: { ProductId: id } })
+  const productId = Number(id)
+  if (!Number.isInteger(productId) || productId <= 0) {
+    throw new Error('Invalid product ID')
+  }
+  const product = await QuantityModel.findOne({ where: { ProductId: productId } })
   if (product == null) {
     throw new Error('No such product found!')
   }
