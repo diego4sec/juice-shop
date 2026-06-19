@@ -4,6 +4,7 @@
  */
 
 import { type Request, type Response, type NextFunction } from 'express'
+import { ObjectId } from 'mongodb'
 
 import * as challengeUtils from '../lib/challengeUtils'
 import { challenges } from '../data/datacache'
@@ -21,8 +22,13 @@ export function likeProductReviews () {
       return res.status(401).json({ error: 'Unauthorized' })
     }
 
+    if (typeof id !== 'string' || !/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({ error: 'Invalid ID format' })
+    }
+    const objectId = new ObjectId(id)
+
     try {
-      const review = await db.reviewsCollection.findOne({ _id: id })
+      const review = await db.reviewsCollection.findOne({ _id: objectId })
       if (!review) {
         return res.status(404).json({ error: 'Not found' })
       }
@@ -33,14 +39,14 @@ export function likeProductReviews () {
       }
 
       await db.reviewsCollection.update(
-        { _id: id },
+        { _id: objectId },
         { $inc: { likesCount: 1 } }
       )
 
       // Artificial wait for timing attack challenge
       await sleep(150)
       try {
-        const updatedReview: Review = await db.reviewsCollection.findOne({ _id: id })
+        const updatedReview: Review = await db.reviewsCollection.findOne({ _id: objectId })
         const updatedLikedBy = updatedReview.likedBy
         updatedLikedBy.push(user.data.email)
 
@@ -48,7 +54,7 @@ export function likeProductReviews () {
         challengeUtils.solveIf(challenges.timingAttackChallenge, () => count > 2)
 
         const result = await db.reviewsCollection.update(
-          { _id: id },
+          { _id: objectId },
           { $set: { likedBy: updatedLikedBy } }
         )
         res.json(result)
