@@ -69,6 +69,10 @@ export const getVerdict = (vulnLines: number[], neutralLines: number[], selected
 
 export const checkVulnLines = () => async (req: Request<Record<string, unknown>, Record<string, unknown>, VerdictRequestBody>, res: Response, next: NextFunction) => {
   const key = req.body.key
+  if (!key || typeof key !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(key)) {
+    res.status(400).json({ status: 'error', error: 'Invalid challenge key format' })
+    return
+  }
   let snippetData
   try {
     snippetData = await retrieveCodeSnippet(key)
@@ -86,8 +90,15 @@ export const checkVulnLines = () => async (req: Request<Record<string, unknown>,
   const selectedLines: number[] = req.body.selectedLines
   const verdict = getVerdict(vulnLines, neutralLines, selectedLines)
   let hint
-  if (fs.existsSync('./data/static/codefixes/' + key + '.info.yml')) {
-    const codingChallengeInfos = yaml.load(fs.readFileSync('./data/static/codefixes/' + key + '.info.yml', 'utf8'))
+  const infoFilePath = path.join('./data/static/codefixes/', key + '.info.yml')
+  const resolvedPath = path.resolve(infoFilePath)
+  const allowedDir = path.resolve('./data/static/codefixes/')
+  if (!resolvedPath.startsWith(allowedDir + path.sep)) {
+    res.status(400).json({ status: 'error', error: 'Invalid challenge key format' })
+    return
+  }
+  if (fs.existsSync(infoFilePath)) {
+    const codingChallengeInfos = yaml.load(fs.readFileSync(infoFilePath, 'utf8'))
     if (codingChallengeInfos?.hints) {
       if (accuracy.getFindItAttempts(key) > codingChallengeInfos.hints.length) {
         if (vulnLines.length === 1) {
