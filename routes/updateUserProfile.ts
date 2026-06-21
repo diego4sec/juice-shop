@@ -28,9 +28,14 @@ export function updateUserProfile () {
       }
 
       challengeUtils.solveIf(challenges.csrfChallenge, () => {
-        return ((req.headers.origin?.includes('://htmledit.squarefree.com')) ??
-          (req.headers.referer?.includes('://htmledit.squarefree.com'))) &&
-          req.body.username !== user.username
+        try {
+          const originHostname = req.headers.origin ? new URL(req.headers.origin).hostname : null
+          const refererHostname = req.headers.referer ? new URL(req.headers.referer).hostname : null
+          return (originHostname === 'htmledit.squarefree.com' || refererHostname === 'htmledit.squarefree.com') &&
+            req.body.username !== user.username
+        } catch {
+          return false
+        }
       })
 
       const savedUser = await user.update({ username: req.body.username })
