@@ -48,52 +48,80 @@ interface FixesRequestParams {
   key: string
 }
 
+import * as path from 'path'
+
+function validateChallengeKey(key: any): string {
+  if (typeof key !== 'string') {
+    throw new Error('Invalid challenge key: must be a string')
+  }
+  // Allow only alphanumeric, hyphens, and underscores
+  if (!/^[a-zA-Z0-9_-]+$/.test(key)) {
+    throw new Error('Invalid challenge key format')
+  }
+  // Use basename to strip any directory components
+  return path.basename(key)
+}
+
 interface VerdictRequestBody {
   key: ChallengeKey
   selectedFix: number
 }
 
 export const serveCodeFixes = () => (req: Request<FixesRequestParams, Record<string, unknown>, Record<string, unknown>>, res: Response, next: NextFunction) => {
-  const key = req.params.key
-  const fixData = readFixes(key)
-  if (fixData.fixes.length === 0) {
-    res.status(404).json({
-      error: 'No fixes found for the snippet!'
+  try {
+    const key = validateChallengeKey(req.params.key)
+    const fixData = readFixes(key)
+    if (fixData.fixes.length === 0) {
+      res.status(404).json({
+        error: 'No fixes found for the snippet!'
+      })
+      return
+    }
+    res.status(200).json({
+      fixes: fixData.fixes
+    })
+  } catch (error) {
+    res.status(400).json({
+      error: 'Invalid challenge key'
     })
     return
   }
-  res.status(200).json({
-    fixes: fixData.fixes
-  })
 }
 
 export const checkCorrectFix = () => async (req: Request<Record<string, unknown>, Record<string, unknown>, VerdictRequestBody>, res: Response, next: NextFunction) => {
-  const key = req.body.key
-  const selectedFix = req.body.selectedFix
-  const fixData = readFixes(key)
-  if (fixData.fixes.length === 0) {
-    res.status(404).json({
-      error: 'No fixes found for the snippet!'
-    })
-  } else {
-    let explanation
-    if (fs.existsSync('./data/static/codefixes/' + key + '.info.yml')) {
-      const codingChallengeInfos = yaml.load(fs.readFileSync('./data/static/codefixes/' + key + '.info.yml', 'utf8'))
-      const selectedFixInfo = codingChallengeInfos?.fixes.find(({ id }: { id: number }) => id === selectedFix + 1)
-      if (selectedFixInfo?.explanation) explanation = res.__(selectedFixInfo.explanation)
-    }
-    if (selectedFix === fixData.correct) {
-      await challengeUtils.solveFixIt(key)
-      res.status(200).json({
-        verdict: true,
-        explanation
+  try {
+    const key = validateChallengeKey(req.body.key)
+    const selectedFix = req.body.selectedFix
+    const fixData = readFixes(key)
+    if (fixData.fixes.length === 0) {
+      res.status(404).json({
+        error: 'No fixes found for the snippet!'
       })
     } else {
-      accuracy.storeFixItVerdict(key, false)
-      res.status(200).json({
-        verdict: false,
-        explanation
-      })
+      let explanation
+      if (fs.existsSync('./data/static/codefixes/' + key + '.info.yml')) {
+        const codingChallengeInfos = yaml.load(fs.readFileSync('./data/static/codefixes/' + key + '.info.yml', 'utf8'))
+        const selectedFixInfo = codingChallengeInfos?.fixes.find(({ id }: { id: number }) => id === selectedFix + 1)
+        if (selectedFixInfo?.explanation) explanation = res.__(selectedFixInfo.explanation)
+      }
+      if (selectedFix === fixData.correct) {
+        await challengeUtils.solveFixIt(key)
+        res.status(200).json({
+          verdict: true,
+          explanation
+        })
+      } else {
+        accuracy.storeFixItVerdict(key, false)
+        res.status(200).json({
+          verdict: false,
+          explanation
+        })
+      }
     }
+  } catch (error) {
+    res.status(400).json({
+      error: 'Invalid challenge key'
+    })
+    return
   }
 }
