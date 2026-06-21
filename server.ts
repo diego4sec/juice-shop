@@ -287,6 +287,11 @@ restoreOverwrittenFilesWithOriginals().then(() => {
 
   app.use(express.static(path.resolve('frontend/dist/frontend')))
   app.use(cookieParser('kekse'))
+  const csrfProtection = csrf({ cookie: true })
+  app.use(csrfProtection)
+  app.get('/csrf-token', (req, res) => {
+    res.json({ token: req.csrfToken() })
+  })
   // vuln-code-snippet end directoryListingChallenge accessLogDisclosureChallenge
 
   /* Serve vendor dependencies locally instead of from CDN */
