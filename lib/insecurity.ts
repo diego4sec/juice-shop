@@ -194,8 +194,12 @@ export const updateAuthenticatedUsers = () => (req: Request, res: Response, next
           authenticatedUsers.put(token, decoded)
           res.cookie('token', token)
         }
+        next()
+      } else {
+        res.status(401).json({ status: 'error', message: 'Invalid token' })
       }
     })
+  } else {
+    next()
   }
-  next()
 }
