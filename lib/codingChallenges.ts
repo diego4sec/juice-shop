@@ -18,13 +18,13 @@ interface CachedCodeChallenge {
 export const findFilesWithCodeChallenges = async (paths: readonly string[]): Promise<FileMatch[]> => {
   const matches = []
   for (const currPath of paths) {
-    if ((await fs.lstat(currPath)).isDirectory()) {
+    try {
       const files = await fs.readdir(currPath)
       const moreMatches = await findFilesWithCodeChallenges(
         files.map(file => path.resolve(currPath, file))
       )
       matches.push(...moreMatches)
-    } else {
+    } catch (dirError) {
       try {
         const code = await fs.readFile(currPath, 'utf8')
         if (
