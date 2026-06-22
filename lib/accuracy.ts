@@ -35,6 +35,9 @@ export const totalFixItAccuracy = () => {
 }
 
 export const getFindItAttempts = (challengeKey: ChallengeKey) => {
+  if (challengeKey === '__proto__' || challengeKey === 'constructor' || challengeKey === 'prototype') {
+    throw new Error('Invalid challenge key')
+  }
   return solves[challengeKey] ? solves[challengeKey].attempts['find it'] : 0
 }
 
@@ -42,6 +45,9 @@ function totalAccuracy (phase: Phase) {
   let sumAccuracy = 0
   let totalSolved = 0
   Object.entries(solves).forEach(([key, value]) => {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      return
+    }
     if (value[phase]) {
       sumAccuracy += 1 / value.attempts[phase]
       totalSolved++
@@ -51,6 +57,9 @@ function totalAccuracy (phase: Phase) {
 }
 
 function calculateAccuracy (challengeKey: ChallengeKey, phase: Phase) {
+  if (challengeKey === '__proto__' || challengeKey === 'constructor' || challengeKey === 'prototype') {
+    throw new Error('Invalid challenge key')
+  }
   let accuracy = 0
   if (solves[challengeKey][phase]) {
     accuracy = 1 / solves[challengeKey].attempts[phase]
@@ -60,6 +69,9 @@ function calculateAccuracy (challengeKey: ChallengeKey, phase: Phase) {
 }
 
 function storeVerdict (challengeKey: ChallengeKey, phase: Phase, verdict: boolean) {
+  if (challengeKey === '__proto__' || challengeKey === 'constructor' || challengeKey === 'prototype') {
+    throw new Error('Invalid challenge key')
+  }
   if (!solves[challengeKey]) {
     solves[challengeKey] = { 'find it': false, 'fix it': false, attempts: { 'find it': 0, 'fix it': 0 } }
   }
