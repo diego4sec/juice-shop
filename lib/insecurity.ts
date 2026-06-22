@@ -70,9 +70,16 @@ export const sanitizeSecure = (html: string): string => {
 }
 
 export const authenticatedUsers: IAuthenticatedUsers = {
-  tokenMap: {},
-  idMap: {},
+  tokenMap: Object.create(null),
+  idMap: Object.create(null),
   put: function (token: string, user: ResponseWithUser) {
+    const dangerousKeys = ['__proto__', 'constructor', 'prototype'];
+    if (dangerousKeys.includes(String(user.data.id))) {
+      throw new Error('Invalid user ID: dangerous property name');
+    }
+    if (typeof user.data.id !== 'string' && typeof user.data.id !== 'number') {
+      throw new Error('Invalid user ID: must be string or number');
+    }
     this.tokenMap[token] = user
     this.idMap[user.data.id] = token
   },
