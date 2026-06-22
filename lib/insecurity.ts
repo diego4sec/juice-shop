@@ -70,17 +70,26 @@ export const sanitizeSecure = (html: string): string => {
 }
 
 export const authenticatedUsers: IAuthenticatedUsers = {
-  tokenMap: {},
-  idMap: {},
+  tokenMap: Object.create(null) as Record<string, ResponseWithUser>,
+  idMap: Object.create(null) as Record<string, string>,
   put: function (token: string, user: ResponseWithUser) {
+    if (token === '__proto__' || token === 'constructor' || token === 'prototype') {
+      throw new Error('Invalid token')
+    }
     this.tokenMap[token] = user
+    if (user.data.id === '__proto__' || user.data.id === 'constructor' || user.data.id === 'prototype') {
+      throw new Error('Invalid user ID')
+    }
     this.idMap[user.data.id] = token
   },
   get: function (token?: string) {
-    return token ? this.tokenMap[utils.unquote(token)] : undefined
+    if (!token) return undefined
+    const unquotedToken = utils.unquote(token)
+    return Object.prototype.hasOwnProperty.call(this.tokenMap, unquotedToken) ? this.tokenMap[unquotedToken] : undefined
   },
   tokenOf: function (user: UserModel) {
-    return user ? this.idMap[user.id] : undefined
+    if (!user) return undefined
+    return Object.prototype.hasOwnProperty.call(this.idMap, user.id) ? this.idMap[user.id] : undefined
   },
   from: function (req: Request) {
     const token = utils.jwtFrom(req)
