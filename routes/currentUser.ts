@@ -13,6 +13,7 @@ export function retrieveLoggedInUser () {
     let user
     let response: any
     const emptyUser = { id: undefined, email: undefined, lastLoginIp: undefined, profileImage: undefined }
+    const ALLOWED_FIELDS = ['id', 'email', 'lastLoginIp', 'profileImage']
     try {
       if (security.verify(req.cookies.token)) {
         user = security.authenticatedUsers.get(req.cookies.token)
@@ -20,7 +21,9 @@ export function retrieveLoggedInUser () {
         // Parse the fields parameter into an array, splitting by comma.
         // If not provided, both these variables will be undefined.
         const fieldsParam = req.query?.fields as string | undefined
-        const requestedFields = fieldsParam ? fieldsParam.split(',').map(f => f.trim()) : []
+        const requestedFields = fieldsParam 
+          ? fieldsParam.split(',').map(f => f.trim()).filter(f => ALLOWED_FIELDS.includes(f))
+          : []
 
         let baseUser: any = {}
 
