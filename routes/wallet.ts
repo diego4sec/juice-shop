@@ -21,10 +21,15 @@ export function getWalletBalance () {
 export function addWalletBalance () {
   return async (req: Request, res: Response, next: NextFunction) => {
     const cardId = req.body.paymentId
-    const card = cardId ? await CardModel.findOne({ where: { id: cardId, UserId: req.body.UserId } }) : null
+    const sanitizedCardId = cardId ? String(cardId).trim() : null
+    if (sanitizedCardId && (sanitizedCardId === '' || sanitizedCardId === '[object Object]')) {
+      return res.status(400).json({ status: 'error', message: 'Invalid payment ID.' })
+    }
+    const sanitizedUserId = String(req.body.UserId)
+    const card = sanitizedCardId ? await CardModel.findOne({ where: { id: sanitizedCardId, UserId: sanitizedUserId } }) : null
     if (card != null) {
       try {
-        await WalletModel.increment({ balance: req.body.balance }, { where: { UserId: req.body.UserId } })
+        await WalletModel.increment({ balance: req.body.balance }, { where: { UserId: sanitizedUserId } })
         res.status(200).json({ status: 'success', data: req.body.balance })
       } catch {
         res.status(404).json({ status: 'error' })
