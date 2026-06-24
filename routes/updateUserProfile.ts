@@ -33,7 +33,12 @@ export function updateUserProfile () {
           req.body.username !== user.username
       })
 
-      const savedUser = await user.update({ username: req.body.username })
+      const username = String(req.body.username || '').trim()
+      if (!username || username.length === 0 || username.length > 255) {
+        next(new Error('Invalid username'))
+        return
+      }
+      const savedUser = await user.update({ username: username })
       const userWithStatus = utils.queryResultToJson(savedUser)
       const updatedToken = security.authorize(userWithStatus)
       security.authenticatedUsers.put(updatedToken, userWithStatus)
