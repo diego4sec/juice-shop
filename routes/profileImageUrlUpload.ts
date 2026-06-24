@@ -16,7 +16,16 @@ import logger from '../lib/logger'
 export function profileImageUrlUpload () {
   return async (req: Request, res: Response, next: NextFunction) => {
     if (req.body.imageUrl !== undefined) {
-      const url = req.body.imageUrl
+      const imageUrl = req.body.imageUrl
+      if (!imageUrl || typeof imageUrl !== 'string') {
+        res.status(400).json({ error: 'Invalid image URL' })
+        return
+      }
+      const url = String(imageUrl).trim()
+      if (url.length === 0) {
+        res.status(400).json({ error: 'Image URL cannot be empty' })
+        return
+      }
       if (url.match(/(.)*solve\/challenges\/server-side(.)*/) !== null) req.app.locals.abused_ssrf_bug = true
       const loggedInUser = security.authenticatedUsers.get(req.cookies.token)
       if (loggedInUser) {
