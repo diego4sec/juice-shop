@@ -30,6 +30,7 @@ function handleZipFileUpload ({ file }: Request, res: Response, next: NextFuncti
       const buffer = file.buffer
       const filename = file.originalname.toLowerCase()
       const tempFile = path.join(os.tmpdir(), filename)
+      const baseDir = path.resolve('uploads/complaints/')
       fs.open(tempFile, 'w', function (err, fd) {
         if (err != null) { next(err) }
         fs.write(fd, buffer, 0, buffer.length, null, function (err) {
@@ -39,13 +40,17 @@ function handleZipFileUpload ({ file }: Request, res: Response, next: NextFuncti
               .pipe(unzipper.Parse())
               .on('entry', function (entry: any) {
                 const fileName = entry.path
-                const absolutePath = path.resolve('uploads/complaints/' + fileName)
-                challengeUtils.solveIf(challenges.fileWriteChallenge, () => { return absolutePath === path.resolve('ftp/legal.md') })
-                if (absolutePath.includes(path.resolve('.'))) {
-                  entry.pipe(fs.createWriteStream('uploads/complaints/' + fileName).on('error', function (err) { next(err) }))
-                } else {
+                const resolvedPath = path.resolve('uploads/complaints/', fileName)
+                
+                // Validate the resolved path is within the intended directory
+                if (!resolvedPath.startsWith(baseDir + path.sep) && resolvedPath !== baseDir) {
                   entry.autodrain()
+                  return
                 }
+                
+                challengeUtils.solveIf(challenges.fileWriteChallenge, () => { return resolvedPath === path.resolve('ftp/legal.md') })
+                
+                entry.pipe(fs.createWriteStream(resolvedPath).on('error', function (err) { next(err) }))
               }).on('error', function (err: unknown) { next(err) })
           })
         })
