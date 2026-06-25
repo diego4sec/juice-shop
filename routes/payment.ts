@@ -17,8 +17,12 @@ interface displayCard {
 
 export function getPaymentMethods () {
   return async (req: Request, res: Response, next: NextFunction) => {
+    const userId = parseInt(req.body.UserId, 10)
+    if (isNaN(userId) || userId <= 0) {
+      return res.status(400).json({ status: 'error', data: 'Invalid user ID' })
+    }
     const displayableCards: displayCard[] = []
-    const cards = await CardModel.findAll({ where: { UserId: req.body.UserId } })
+    const cards = await CardModel.findAll({ where: { UserId: userId } })
     cards.forEach(card => {
       const displayableCard: displayCard = {
         UserId: card.UserId,
@@ -38,7 +42,12 @@ export function getPaymentMethods () {
 
 export function getPaymentMethodById () {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const card = await CardModel.findOne({ where: { id: req.params.id, UserId: req.body.UserId } })
+    const cardId = parseInt(req.params.id, 10)
+    const userId = parseInt(req.body.UserId, 10)
+    if (isNaN(cardId) || cardId <= 0 || isNaN(userId) || userId <= 0) {
+      return res.status(400).json({ status: 'error', data: 'Invalid parameters' })
+    }
+    const card = await CardModel.findOne({ where: { id: cardId, UserId: userId } })
     const displayableCard: displayCard = {
       UserId: 0,
       id: 0,
@@ -67,7 +76,12 @@ export function getPaymentMethodById () {
 
 export function delPaymentMethodById () {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const card = await CardModel.destroy({ where: { id: req.params.id, UserId: req.body.UserId } })
+    const cardId = parseInt(req.params.id, 10)
+    const userId = parseInt(req.body.UserId, 10)
+    if (isNaN(cardId) || cardId <= 0 || isNaN(userId) || userId <= 0) {
+      return res.status(400).json({ status: 'error', data: 'Invalid parameters' })
+    }
+    const card = await CardModel.destroy({ where: { id: cardId, UserId: userId } })
     if (card) {
       res.status(200).json({ status: 'success', data: 'Card deleted successfully.' })
     } else {
