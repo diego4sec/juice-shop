@@ -15,7 +15,11 @@ const sleep = async (ms: number) => await new Promise(resolve => setTimeout(reso
 
 export function likeProductReviews () {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const id = req.body.id
+    const idString = String(req.body.id)
+    if (!/^[a-f0-9]{24}$/i.test(idString)) {
+      return res.status(400).json({ error: 'Invalid ID format' })
+    }
+    const id = idString
     const user = security.authenticatedUsers.from(req)
     if (!user) {
       return res.status(401).json({ error: 'Unauthorized' })
