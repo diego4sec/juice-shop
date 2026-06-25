@@ -116,7 +116,12 @@ export function placeOrder () {
             eta: 5
           }
           if (req.body.orderDetails?.deliveryMethodId) {
-            const deliveryMethodFromModel = await DeliveryModel.findOne({ where: { id: req.body.orderDetails.deliveryMethodId } })
+            const deliveryMethodId = parseInt(req.body.orderDetails.deliveryMethodId, 10)
+            if (!Number.isInteger(deliveryMethodId) || deliveryMethodId <= 0) {
+              next(new Error('Invalid delivery method ID.'))
+              return
+            }
+            const deliveryMethodFromModel = await DeliveryModel.findOne({ where: { id: deliveryMethodId } })
             if (deliveryMethodFromModel != null) {
               deliveryMethod.deluxePrice = deliveryMethodFromModel.deluxePrice
               deliveryMethod.price = deliveryMethodFromModel.price
