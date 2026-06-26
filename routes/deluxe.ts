@@ -32,7 +32,13 @@ export function upgradeToDeluxe () {
       }
 
       if (req.body.paymentMode === 'card') {
-        const card = await CardModel.findOne({ where: { id: req.body.paymentId, UserId: req.body.UserId } })
+        const paymentId = Number(req.body.paymentId)
+        const userId = Number(req.body.UserId)
+        if (isNaN(paymentId) || isNaN(userId)) {
+          res.status(400).json({ status: 'error', error: 'Invalid payment or user ID' })
+          return
+        }
+        const card = await CardModel.findOne({ where: { id: paymentId, UserId: userId } })
         if ((card == null) || card.expYear < new Date().getFullYear() || (card.expYear === new Date().getFullYear() && card.expMonth - 1 < new Date().getMonth())) {
           res.status(400).json({ status: 'error', error: 'Invalid Card' })
           return
