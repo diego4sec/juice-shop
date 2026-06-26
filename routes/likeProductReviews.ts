@@ -16,6 +16,10 @@ const sleep = async (ms: number) => await new Promise(resolve => setTimeout(reso
 export function likeProductReviews () {
   return async (req: Request, res: Response, next: NextFunction) => {
     const id = req.body.id
+    // Prevent NoSQL injection by ensuring id is a string primitive
+    if (typeof id !== 'string' || !/^[a-f0-9]{24}$/i.test(id)) {
+      return res.status(400).json({ error: 'Invalid review ID format' })
+    }
     const user = security.authenticatedUsers.from(req)
     if (!user) {
       return res.status(401).json({ error: 'Unauthorized' })
