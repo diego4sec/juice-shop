@@ -21,8 +21,17 @@ export function likeProductReviews () {
       return res.status(401).json({ error: 'Unauthorized' })
     }
 
+    // Validate and sanitize id parameter
+    if (!id || typeof id !== 'string') {
+      return res.status(400).json({ error: 'Invalid review ID' })
+    }
+    const sanitizedId = String(id).trim()
+    if (sanitizedId.length === 0) {
+      return res.status(400).json({ error: 'Invalid review ID' })
+    }
+
     try {
-      const review = await db.reviewsCollection.findOne({ _id: id })
+      const review = await db.reviewsCollection.findOne({ _id: sanitizedId })
       if (!review) {
         return res.status(404).json({ error: 'Not found' })
       }
@@ -33,14 +42,14 @@ export function likeProductReviews () {
       }
 
       await db.reviewsCollection.update(
-        { _id: id },
+        { _id: sanitizedId },
         { $inc: { likesCount: 1 } }
       )
 
       // Artificial wait for timing attack challenge
       await sleep(150)
       try {
-        const updatedReview: Review = await db.reviewsCollection.findOne({ _id: id })
+        const updatedReview: Review = await db.reviewsCollection.findOne({ _id: sanitizedId })
         const updatedLikedBy = updatedReview.likedBy
         updatedLikedBy.push(user.data.email)
 
@@ -48,7 +57,7 @@ export function likeProductReviews () {
         challengeUtils.solveIf(challenges.timingAttackChallenge, () => count > 2)
 
         const result = await db.reviewsCollection.update(
-          { _id: id },
+          { _id: sanitizedId },
           { $set: { likedBy: updatedLikedBy } }
         )
         res.json(result)
