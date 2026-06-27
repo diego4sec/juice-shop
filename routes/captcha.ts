@@ -34,7 +34,11 @@ export function captchas () {
 
 export const verifyCaptcha = () => async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const captcha = await CaptchaModel.findOne({ where: { captchaId: req.body.captchaId } })
+    const captchaId = parseInt(req.body.captchaId, 10)
+    if (!Number.isInteger(captchaId) || captchaId < 0) {
+      return res.status(400).send(res.__('Invalid CAPTCHA ID.'))
+    }
+    const captcha = await CaptchaModel.findOne({ where: { captchaId: captchaId } })
     if ((captcha != null) && req.body.captcha === captcha.answer) {
       next()
     } else {
