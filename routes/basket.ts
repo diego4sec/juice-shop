@@ -15,7 +15,15 @@ import { challenges } from '../data/datacache'
 export function retrieveBasket () {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const id = req.params.id
+      const rawId = req.params.id
+      // Ensure id is a scalar value and validate format
+      if (!rawId || typeof rawId !== 'string') {
+        return res.status(400).json({ error: 'Invalid basket ID' })
+      }
+      const id = parseInt(rawId, 10)
+      if (isNaN(id) || id <= 0) {
+        return res.status(400).json({ error: 'Invalid basket ID format' })
+      }
       const basket = await BasketModel.findOne({ where: { id }, include: [{ model: ProductModel, paranoid: false, as: 'Products' }] })
       /* jshint eqeqeq:false */
       challengeUtils.solveIf(challenges.basketAccessChallenge, () => {
