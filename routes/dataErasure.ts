@@ -21,7 +21,13 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     next(new Error('Blocked illegal activity by ' + req.socket.remoteAddress))
     return
   }
-  const email = loggedInUser.data.email
+  const email = String(loggedInUser.data.email)
+
+  // Basic email format validation to prevent injection
+  if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    next(new Error('Invalid email format'))
+    return
+  }
 
   try {
     const answer = await SecurityAnswerModel.findOne({
