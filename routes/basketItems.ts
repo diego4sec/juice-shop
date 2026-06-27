@@ -65,7 +65,11 @@ export function quantityCheckBeforeBasketItemAddition () {
 export function quantityCheckBeforeBasketItemUpdate () {
   return async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const item = await BasketItemModel.findOne({ where: { id: req.params.id } })
+      const itemId = parseInt(req.params.id, 10)
+      if (!itemId || itemId <= 0 || !Number.isInteger(itemId)) {
+        return next(new Error('Invalid item ID'))
+      }
+      const item = await BasketItemModel.findOne({ where: { id: itemId } })
       const user = security.authenticatedUsers.from(req)
       challengeUtils.solveIf(challenges.basketManipulateChallenge, () => { return user && req.body.BasketId && user.bid != req.body.BasketId }) // eslint-disable-line eqeqeq
       if (req.body.quantity) {
