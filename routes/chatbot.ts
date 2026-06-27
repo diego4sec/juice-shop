@@ -146,11 +146,26 @@ async function setUserName (user: User, req: Request, res: Response) {
       })
       return
     }
-    const updatedUser = await userModel.update({ username: req.body.query })
+    const username = String(req.body.query || '').trim()
+    if (!username || username.length === 0) {
+      res.status(400).json({
+        status: 'error',
+        error: 'Username cannot be empty'
+      })
+      return
+    }
+    if (username.length > 255) {
+      res.status(400).json({
+        status: 'error',
+        error: 'Username is too long'
+      })
+      return
+    }
+    const updatedUser = await userModel.update({ username: username })
     const updatedUserResponse = utils.queryResultToJson(updatedUser)
     const updatedToken = security.authorize(updatedUserResponse)
     security.authenticatedUsers.put(updatedToken, updatedUserResponse)
-    bot.addUser(`${updatedUser.id}`, req.body.query)
+    bot.addUser(`${updatedUser.id}`, username)
     res.status(200).json({
       action: 'response',
       body: bot.greet(`${updatedUser.id}`),
