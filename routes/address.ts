@@ -8,14 +8,23 @@ import { AddressModel } from '../models/address'
 
 export function getAddress () {
   return async (req: Request, res: Response) => {
-    const addresses = await AddressModel.findAll({ where: { UserId: req.body.UserId } })
+    const userId = parseInt(req.body.UserId, 10)
+    if (!userId || userId <= 0) {
+      return res.status(400).json({ status: 'error', data: 'Invalid user ID.' })
+    }
+    const addresses = await AddressModel.findAll({ where: { UserId: userId } })
     res.status(200).json({ status: 'success', data: addresses })
   }
 }
 
 export function getAddressById () {
   return async (req: Request, res: Response) => {
-    const address = await AddressModel.findOne({ where: { id: req.params.id, UserId: req.body.UserId } })
+    const addressId = parseInt(req.params.id, 10)
+    const userId = parseInt(req.body.UserId, 10)
+    if (!addressId || addressId <= 0 || !userId || userId <= 0) {
+      return res.status(400).json({ status: 'error', data: 'Invalid parameters.' })
+    }
+    const address = await AddressModel.findOne({ where: { id: addressId, UserId: userId } })
     if (address != null) {
       res.status(200).json({ status: 'success', data: address })
     } else {
@@ -26,7 +35,12 @@ export function getAddressById () {
 
 export function delAddressById () {
   return async (req: Request, res: Response) => {
-    const address = await AddressModel.destroy({ where: { id: req.params.id, UserId: req.body.UserId } })
+    const addressId = parseInt(req.params.id, 10)
+    const userId = parseInt(req.body.UserId, 10)
+    if (!addressId || addressId <= 0 || !userId || userId <= 0) {
+      return res.status(400).json({ status: 'error', data: 'Invalid parameters.' })
+    }
+    const address = await AddressModel.destroy({ where: { id: addressId, UserId: userId } })
     if (address) {
       res.status(200).json({ status: 'success', data: 'Address deleted successfully.' })
     } else {
