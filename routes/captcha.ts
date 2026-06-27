@@ -19,12 +19,38 @@ export function captchas () {
     const secondOperator = operators[Math.floor((Math.random() * 3))]
 
     const expression = firstTerm.toString() + firstOperator + secondTerm.toString() + secondOperator + thirdTerm.toString()
-    const answer = eval(expression).toString() // eslint-disable-line no-eval
+    // Safely evaluate the arithmetic expression without eval
+    let answer: number
+    if (firstOperator === '*') {
+      const firstResult = firstTerm * secondTerm
+      if (secondOperator === '*') {
+        answer = firstResult * thirdTerm
+      } else if (secondOperator === '+') {
+        answer = firstResult + thirdTerm
+      } else {
+        answer = firstResult - thirdTerm
+      }
+    } else {
+      // For + and -, check if second operator is * (higher precedence)
+      if (secondOperator === '*') {
+        const secondResult = secondTerm * thirdTerm
+        if (firstOperator === '+') {
+          answer = firstTerm + secondResult
+        } else {
+          answer = firstTerm - secondResult
+        }
+      } else {
+        // Both operators are + or -, evaluate left to right
+        const firstResult = firstOperator === '+' ? firstTerm + secondTerm : firstTerm - secondTerm
+        answer = secondOperator === '+' ? firstResult + thirdTerm : firstResult - thirdTerm
+      }
+    }
+    const answerString = answer.toString()
 
     const captcha = {
       captchaId,
       captcha: expression,
-      answer
+      answer: answerString
     }
     const captchaInstance = CaptchaModel.build(captcha)
     await captchaInstance.save()
