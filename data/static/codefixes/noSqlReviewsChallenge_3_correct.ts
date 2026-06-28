@@ -6,10 +6,17 @@ export function updateProductReviews () {
       res.status(400).send()
       return
     }
+    const id = String(req.body.id)
+
+    if (typeof req.body.message !== 'string') {
+      res.status(400).send()
+      return
+    }
+    const message = String(req.body.message)
 
     db.reviewsCollection.update(
-      { _id: req.body.id },
-      { $set: { message: req.body.message } }
+      { _id: id },
+      { $set: { message: message } }
     ).then(
       (result: { modified: number, original: Array<{ author: any }> }) => {
         res.json(result)
