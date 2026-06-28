@@ -5,7 +5,13 @@ import logger from '../lib/logger'
 import { type ChallengeKey } from 'models/challenge'
 
 export async function loadStaticData (file: string) {
-  const filePath = path.resolve('./data/static/' + file + '.yml')
+  const baseDir = path.resolve('./data/static/')
+  const safeName = path.basename(file)
+  const filePath = path.resolve(baseDir, safeName + '.yml')
+  
+  if (!filePath.startsWith(baseDir + path.sep)) {
+    throw new Error('Invalid file path: access denied')
+  }
   return await readFile(filePath, 'utf8')
     .then(safeLoad)
     .catch(() => logger.error('Could not open file: "' + filePath + '"'))
