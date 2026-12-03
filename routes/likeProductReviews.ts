@@ -22,6 +22,13 @@ export function likeProductReviews () {
     }
 
     try {
+      if (typeof id !== 'string' || id instanceof Object) {
+        return res.status(400).json({ error: 'Invalid ID format' })
+      }
+      if (!/^[a-fA-F0-9]{24}$/.test(id)) {
+        return res.status(400).json({ error: 'Invalid ID format' })
+      }
+
       const review = await db.reviewsCollection.findOne({ _id: id })
       if (!review) {
         return res.status(404).json({ error: 'Not found' })
