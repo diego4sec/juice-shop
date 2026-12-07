@@ -18,7 +18,10 @@ type cache = Record<string, codeFix>
 const CodeFixes: cache = {}
 
 export const readFixes = (key: string) => {
-  if (CodeFixes[key]) {
+  if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+    return { fixes: [], correct: -1 }
+  }
+  if (Object.prototype.hasOwnProperty.call(CodeFixes, key)) {
     return CodeFixes[key]
   }
   const files = fs.readdirSync(FixesDir)
